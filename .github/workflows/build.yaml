@@ -1,6 +1,6 @@
 name: Gradle Build
 permissions:
-  contents: read
+  contents: write
 
 on:
   workflow_dispatch:
@@ -48,3 +48,25 @@ jobs:
       uses: actions/upload-artifact@v5
       with:
         path: build/libs
+
+    - name: Get JAR filename
+      if: github.event_name == 'push' && github.ref == 'refs/heads/next'
+      id: jar
+      run: echo "name=$(ls build/libs/*.jar | head -1)" >> $GITHUB_OUTPUT
+
+    - name: Create Release
+      if: github.event_name == 'push' && github.ref == 'refs/heads/next'
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: build-${{ github.run_number }}
+        name: Build #${{ github.run_number }}
+        body: |
+          Automated build from commit ${{ github.sha }}
+          
+          Changes in this build:
+          - Ammo Press crafting fix (PR #627)
+          - Ore dictionary fix for glass (PR #631)
+          - Russian translation added
+        files: build/libs/*.jar
+        draft: false
+        prerelease: false
